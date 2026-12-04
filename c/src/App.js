@@ -6,8 +6,10 @@ import {
 } from './sections.js';
 import { CareersHero, JobBoard } from './careers.js';
 import { ContactOverlay } from './contact.js';
-import { Product, Solutions, OurStory } from './pages.js';
-import { Brands, Brokers, OtherIndustries } from './solutions.js';
+import { OurStory } from './pages.js';
+import { Product } from './product.js';
+import { Brokers, OtherIndustries } from './solutions.js';
+import { Solutions, Brands } from './audiences.js';
 import { Faq } from './faq.js';
 import { Blog, Article } from './blog.js';
 import { News } from './news.js';

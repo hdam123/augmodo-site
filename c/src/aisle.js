@@ -223,8 +223,14 @@ export function mountCloud(canvas, opts = {}) {
       const zz = 5 - ((p * 26 + t * 0.12) % range); // walk forward, looping inside the store
       // lift: raise the camera above the racking so every shelf sits below the horizon.
       const lift = opts.lift || 0;
-      eye = [st.mx * 0.7, 1.55 + lift + p * 1.4 - st.my * 0.25, zz];
-      at = [st.mx * 2.4, 1.15 + lift - p * 0.4 - st.my * 0.5, zz - 10];
+      if (opts.eyeLevel) {
+        // eye level: a person's height (1.6 m), looking straight down the aisle, horizon held steady.
+        eye = [st.mx * 0.7, 1.6 - st.my * 0.12, zz];
+        at = [st.mx * 2.4, 1.5 - st.my * 0.3, zz - 10];
+      } else {
+        eye = [st.mx * 0.7, 1.55 + lift + p * 1.4 - st.my * 0.25, zz];
+        at = [st.mx * 2.4, 1.15 + lift - p * 0.4 - st.my * 0.5, zz - 10];
+      }
       scan = zz - 2 - ((t * 5) % 26);
       dir = 1;
     } else if (mode === 'orbit') {

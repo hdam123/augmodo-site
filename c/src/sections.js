@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { html, gsap, ScrollTrigger, splitLines, LINE_IN, u, U, MOBILE_BP } from './lib.js';
 import { PointCloud, SCAN_PARAMS } from './pointcloud.js';
 import { mountCloud } from './aisle.js';
+import { MAP_W, MAP_H, DOTS } from './worldmap.js';
 
 export const A = (f) => new URL(`./assets/${f}`, import.meta.url).href;
 const DESKTOP = `(min-width: ${MOBILE_BP}px)`;
@@ -57,8 +58,16 @@ export const SOLUTIONS = [
 
 // Version C uses the Physical AI nav from A/B: a floating bar with the full lockup, four links and Book a demo.
 // It turns solid once you scroll, hides while scrolling down and returns on the way up. The button keeps C's own style.
-const HDR_NAV = [['Product', '#/product', 'product'], ['For Retailers', '#/solutions/retailers', 'solutions'], ['Our Story', '#/our-story', 'our-story'], ['Careers', '#/careers', 'careers']];
-export function Header({ page = 'home', onContact }) {
+// Industries opens a small menu (Retailers, Brands); its entry is [label, null, key, items].
+const HDR_NAV = [
+  ['Product', '#/product', 'product'],
+  ['Industries', null, 'solutions', [['Retailers', '#/solutions/retailers', 'retailers'], ['Brands', '#/solutions/brands', 'brands']]],
+  ['Our Story', '#/our-story', 'our-story'],
+  ['Careers', '#/careers', 'careers'],
+  ['News', '#/news', 'news'],
+  ['FAQs', '#/faq', 'faq'],
+];
+export function Header({ page = 'home', slug = '', onContact }) {
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -80,7 +89,15 @@ export function Header({ page = 'home', onContact }) {
       <div className="hdr-in">
         <a className="brand" href="#/" aria-label="Augmodo home"><img src=${A('logo-mark.svg')} alt="" /><img className="brand-word" src=${A('logo-word.svg')} alt="Augmodo" /></a>
         <nav className="hdr-nav" onClick=${(e) => e.target.closest('a') && setMenu(false)}>
-          ${HDR_NAV.map(([label, href, key]) => html`<a key=${key} href=${href} aria-current=${page === key ? 'page' : undefined}>${label}</a>`)}
+          ${HDR_NAV.map(([label, href, key, items]) => (items
+            ? html`
+              <div key=${key} className="hdr-dd">
+                <button className="hdr-dd-btn" aria-haspopup="true" aria-current=${page === key ? 'page' : undefined}>${label}</button>
+                <div className="hdr-dd-menu">
+                  ${items.map(([l, h, k]) => html`<a key=${k} href=${h} aria-current=${page === key && (slug || 'retailers') === k ? 'page' : undefined}>${l}</a>`)}
+                </div>
+              </div>`
+            : html`<a key=${key} href=${href} aria-current=${page === key ? 'page' : undefined}>${label}</a>`))}
         </nav>
         <div className="hdr-cta">
           <button className="btn hdr-btn" onClick=${onContact}>Book a demo</button>
@@ -189,7 +206,7 @@ export function Logos() {
 // The badge is at 65.5% / 53.8% of the box (photo cropped to cover the box, kept right of centre).
 const BADGE_AT = [65.5, 53.8];
 // Live status readout for the Smartbadge (version D, bottom left). Shift clock ticks, shelf frames count up.
-function BadgeStatus() {
+export function BadgeStatus() {
   const [t, setT] = useState(4 * 3600 + 52 * 60 + 5);
   const [frames, setFrames] = useState(30165);
   useEffect(() => {
@@ -300,14 +317,14 @@ export function Smartbadge({ contained = false }) {
 
 /* ─────────────── 7–10 · Real-time Spatialview ─────────────── */
 
-const PIES = [
+export const PIES = [
   { top: 29.37, svg: 'pie1.svg', label: ['Out of Stock', '5.4%'] },
   { top: 176.2, svg: 'pie2.svg', label: ['Low Stock', '37.5%'] },
   { top: 323.04, svg: 'pie3.svg', label: ['Pricing Compliance', '83%'] },
 ];
 
 // Live site readout for SpatialView (version D, bottom left): gaps get flagged, the team fixes them, sales at risk follow.
-function SiteStatus() {
+export function SiteStatus() {
   const [st, setSt] = useState({ flagged: 37, fixed: 29, ago: 0 });
   useEffect(() => {
     const id = setInterval(() => setSt((v) => {
@@ -447,11 +464,10 @@ export function Spatialview({ contained = false }) {
 
 /* ─────────────── 11–14 · Easy To Scale ─────────────── */
 
-// Positions + purple fill widths from the Feature_03 frame.
-const PINS = [
-  { x: 668, y: 224, fill: 60 }, { x: 912, y: 101, fill: 15 }, { x: 195, y: 520, fill: 25 },
-  { x: 1232, y: 385, fill: 15 }, { x: 411, y: 488, fill: 75 }, { x: 1041, y: 601, fill: 50 },
-];
+// Dotted world map traced from the "Global Product Market Fit" slide. About one dot in nine lights up in the
+// brand violet (fixed pseudo-random pick, so it's the same on every load) to read as worldwide coverage.
+const lit = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+const MAP_DOTS = DOTS.map(([x, y]) => { const r = lit(x, y); return { x, y, on: r < 0.11, tw: r < 0.04, d: ((r * 997) % 1) * 3 }; });
 
 export function EasyToScale() {
   const ref = useRef(null);
@@ -460,41 +476,34 @@ export function EasyToScale() {
     const bl = bulletsIn(q);
 
     mm.add(DESKTOP, () => {
+      // Taller than a screen now (map spans the content width), so it plays on entry instead of pinning.
       const tl = gsap.timeline({
         defaults: { ease: 'power2.out' },
-        scrollTrigger: {
-          trigger: ref.current, start: 'top top', end: () => `+=${vh() * 2.6}`,
-          pin: true, scrub: 1, invalidateOnRefresh: true,
-        },
+        scrollTrigger: { trigger: ref.current, start: 'top 65%', toggleActions: 'play none none reverse' },
       });
-      tl.from(lines, { ...LINE_IN, duration: 0.6 }, 0.1)
-        .from(bl.targets, bl.vars, 0.5)
-        .from(q('.pin-line'), { scaleY: 0, duration: 0.6, stagger: 0.12 }, 0.8)
-        .from(q('.pin-track'), { scaleX: 0, duration: 0.35, stagger: 0.12 }, 1.25)
-        .from(q('.pin-label'), { autoAlpha: 0, y: () => 6 * u(), duration: 0.35, stagger: 0.12 }, 1.4)
-        .from(q('.pin-fill'), { width: 0, duration: 0.6, stagger: 0.12, ease: 'power2.inOut' }, 2.2)
-        .to({}, { duration: 0.4 });
+      tl.from(lines, { ...LINE_IN, duration: 0.8 }, 0)
+        .from(bl.targets, bl.vars, 0.3)
+        .from(one('.wm-dots'), { autoAlpha: 0, duration: 1 }, 0.4)
+        .from(q('.wm-on'), { autoAlpha: 0, duration: 0.3, stagger: { each: 0.008, from: 'random' } }, 0.9);
     });
     mm.add(MOBILE, () => {
       revealOnEnter(ref.current, lines, 'top 40%');
-      gsap.from(q('.pin-line'), { scaleY: 0, stagger: 0.1, scrollTrigger: { trigger: ref.current, start: 'top 30%' } });
+      gsap.from(q('.wm-on'), { autoAlpha: 0, duration: 0.3, stagger: { each: 0.008, from: 'random' }, scrollTrigger: { trigger: one('.wm'), start: 'top 80%' } });
     });
   });
 
   return html`
-    <section className="scale panel" ref=${ref}>
-      <div className="scale-bg"><img src=${A('city.jpg')} alt="City skyline" /></div>
-      <div className="scale-frost" aria-hidden="true" />
+    <section className="scale scale--map panel" ref=${ref}>
       <div className="copy-block">
         <h2 className="h-display ets-title" data-eyebrow="Deployment">Easy to scale</h2>
-        <${Copy} cls="ets-para" text="See your product in any location." items=${['Low capex', '100% passive for associates', 'New sites live in under 20 minutes', 'Coverage that compounds']} />
       </div>
-      ${PINS.map((p, i) => html`
-        <div className="pin" key=${i} style=${{ left: U(p.x), top: U(p.y), '--px': p.x / 14.4, '--py': p.y / 8.1 }}>
-          <span className="pin-line" />
-          <span className="pin-label">Inventory</span>
-          <span className="pin-track"><span className="pin-fill" style=${{ width: U(p.fill) }} /></span>
-        </div>`)}
+      <${Copy} cls="ets-para ets-right" text="See your product in any location." items=${['Low capex', '100% passive for associates', 'New sites live in under 20 minutes', 'Coverage that compounds']} />
+      <div className="wm">
+        <svg className="wm-svg" viewBox=${`-0.5 -0.5 ${MAP_W} ${MAP_H}`} aria-label="World map" role="img">
+          <g className="wm-dots">${MAP_DOTS.filter((d) => !d.on).map((d) => html`<circle key=${`${d.x}-${d.y}`} cx=${d.x} cy=${d.y} r="0.3" />`)}</g>
+          <g>${MAP_DOTS.filter((d) => d.on).map((d) => html`<circle key=${`${d.x}-${d.y}`} className=${`wm-on${d.tw ? ' wm-tw' : ''}`} style=${{ animationDelay: `${d.d.toFixed(2)}s` }} cx=${d.x} cy=${d.y} r="0.34" />`)}</g>
+        </svg>
+      </div>
     </section>`;
 }
 
@@ -512,9 +521,11 @@ const TREND = {
 };
 const fmt = (v, dp) => v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
-function TrendPanel({ mode }) {
+// `data` (same shape as a TREND entry) lets other pages show their own KPIs; `mode` is then just its key.
+export function TrendPanel({ mode, data }) {
   const ref = useRef(null);
-  const d = TREND[mode];
+  const d = data || TREND[mode];
+  const dRef = useRef(d); dRef.current = d;
   const all = [...d.a, ...d.b]; const lo = Math.min(...all) - 4, hi = Math.max(...all) + 4;
   const y = (v) => 200 - ((v - lo) / (hi - lo)) * 180;
   const path = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${(i / (arr.length - 1)) * 600},${y(v)}`).join(' ');
@@ -527,7 +538,7 @@ function TrendPanel({ mode }) {
     gsap.fromTo(ln, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.6, ease: 'power3.out' });
     gsap.fromTo(el.querySelectorAll('.tp-area, .tp-dot'), { opacity: 0 }, { opacity: 1, duration: 0.8, delay: 0.9 });
     el.querySelectorAll('.tp-num').forEach((n, i) => {
-      const [, to, suf, dp] = TREND[n.dataset.mode].k[i];
+      const [, to, suf, dp] = dRef.current.k[i];
       const o = { v: 0 };
       gsap.to(o, { v: to, duration: 1.4, ease: 'power3.out', onUpdate: () => { n.textContent = fmt(o.v, dp) + suf; } });
     });
@@ -600,7 +611,7 @@ export function RetailBrand() {
 
   const toggle = (m) => () => setMode(m);
   return html`
-    <section className="retail" ref=${ref}>
+    <section className=${`retail retail--${mode}`} ref=${ref}>
       <div className="toggle-row" role="tablist" aria-label="Audience">
         <button role="tab" aria-selected=${mode === 'retail'} className=${mode === 'retail' ? 'on' : ''} onClick=${toggle('retail')}>RETAIL</button>
         <button className=${`switch switch--${mode}`} aria-label="Switch audience" onClick=${toggle(mode === 'retail' ? 'brand' : 'retail')}>
@@ -764,7 +775,7 @@ export function Cta({ onContact, title = 'The future of work is augmented. Let�
   const ref = useRef(null);
   useEffect(() => {
     if (!aisle) return;
-    const cloud = mountCloud(ref.current.querySelector('.cta-cloud'), { mode: 'aisle', size: 12, fov: 74, shift: 0.34, lift: 2.1, clipY: 3, revealOnView: true });
+    const cloud = mountCloud(ref.current.querySelector('.cta-cloud'), { mode: 'aisle', size: 12, fov: 68, shift: 0.3, eyeLevel: true, clipY: 3, revealOnView: true });
     const st = ScrollTrigger.create({ trigger: ref.current, start: 'top bottom', end: 'bottom bottom', onUpdate: (self) => cloud.setProgress(self.progress) });
     return () => st.kill();
   }, []);

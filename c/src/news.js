@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { html, gsap } from './lib.js';
 import { Cta } from './sections.js';
-import { Page, PageHero } from './blocks.js';
+import { Page } from './blocks.js';
+import { Space } from './space.js';
 import { Thumb as Tile } from './thumb.js';
 
 /* ─────────────── News (content from augmodo.com/news, 9 Nov 2026) ───────────────
@@ -14,8 +15,7 @@ const NEWS = [
     title: 'AI in the Workplace: How Work Is Changing',
     dek: 'Ross Finman joins business leaders on the AI trends to watch: AI arriving on the frontline as a physical object, clipped to a shirt or built into glasses.' },
   { type: 'Press', date: '2026-09-16', img: '02-owl-lineup.jpg', th: { kind: 'photo', pos: '50% 60%' }, url: 'https://www.augmodo.com/augmodo-unveils-owl-mini-owl-pro',
-    title: 'Augmodo Unveils Wearable Owl Mini and Owl Pro: Shrinking Physical AI Into Smallest, Smartest Smartbadge™ Ever Built',
-    dek: 'Six hardware generations developed in 24 months, shaped by workers who wear it. Augmodo is making jobs easier with smarter, lighter Smartbadge™: Physical AI moving at software speed.' },
+    title: 'Augmodo Unveils Wearable Owl Mini and Owl Pro: Shrinking Physical AI Into Smallest, Smartest Smartbadge™ Ever Built' },
   { type: 'News', date: '2026-07-13', img: '03.jpg', th: { kind: 'figure', figure: '$350M', caption: 'Valuation' }, url: 'https://www.augmodo.com/augmodo-secures-21m-to-scale-ai-assistants-for-the-physical-workforce-beyond-retail-at-a-350m-valuation',
     title: 'Augmodo Secures $21M to Scale AI Assistants for the Physical Workforce Beyond Retail at a $350M Valuation' },
   { type: 'News', date: '2025-09-16', img: '04.jpg', th: { kind: 'halftone', src: 'photos/news-store-interior.jpg' }, url: 'https://www.augmodo.com/augmodo-dunnhumby-release',
@@ -39,8 +39,7 @@ const NEWS = [
   { type: 'News', date: '2024-10-02', img: '13.png', logo: true, th: { side: 'photos/strip-aisle.jpg' }, url: 'https://www.geekwire.com/2024/inventory-tracking-startup-augmodo-raises-5-3m-to-monitor-store-shelves-via-wearable-tech/',
     title: 'Inventory tracking startup Augmodo raises $5.3M to monitor store shelves via wearable tech' },
   { type: 'News', date: '2024-08-20', img: '14.png', logo: true, th: { side: 'photos/strip-snacks.jpg' }, url: 'https://www.supermarketnews.com/grocery-technology/augmented-reality-company-augmodo-wins-fmi-techpitch-competition',
-    title: 'Augmented Reality Company Augmodo Wins FMI TechPitch Competition',
-    dek: 'Supermarket News sat down with CEO Ross Finman to talk about the win, as well as the future of augmented reality in grocery' },
+    title: 'Augmented Reality Company Augmodo Wins FMI TechPitch Competition' },
   { type: 'Press', date: '2024-02-21', img: '13.png', logo: true, th: { side: 'photos/strip-pharmacy.jpg' }, url: 'https://www.geekwire.com/2024/former-niantic-leaders-spatial-computing-startup-aims-to-help-retailers-track-shelf-inventory/',
     title: 'Former Niantic Leader’s Spatial computing startup aims to help retailers track shelf inventory' },
 ];
@@ -79,18 +78,15 @@ export function News({ onContact }) {
 
   return html`
     <${Page}>
-      <${PageHero} eyebrow="News" title="News and Announcements" />
-
-      <a className="news-featured" href=${featured.url} target="_blank" rel="noopener">
-        <${Thumb} item=${featured} className="news-featured-img" />
-        <div className="news-featured-copy" data-fade>
-          <p className="eyebrow">Latest</p>
+      <${Space} hero className="sp-news" eyebrow="News" title="News and Announcements"
+        visual=${html`<a href=${featured.url} target="_blank" rel="noopener" aria-label=${featured.title}><${Thumb} item=${featured} /></a>`}>
+        <div className="sp-feature" data-fade>
           <${Meta} item=${featured} />
-          <h2 className="h-display news-featured-title">${featured.title}</h2>
+          <h2 className="sp-news-title"><a href=${featured.url} target="_blank" rel="noopener">${featured.title}</a></h2>
           <p className="body news-dek">${featured.dek}</p>
-          <span className="text-link">Read more</span>
+          <a className="text-link" href=${featured.url} target="_blank" rel="noopener">Read more</a>
         </div>
-      </a>
+      <//>
 
       <section className="news-list" id="all-news">
         <div className="news-tools" data-fade>
@@ -118,6 +114,6 @@ export function News({ onContact }) {
           <p className="jobs-status">Nothing matches that search. <button className="link" onClick=${() => { setQuery(''); setType('All'); }}>Show all news</button></p>`}
       </section>
 
-      <${Cta} onContact=${onContact} />
+      <${Cta} onContact=${onContact} aisle />
     <//>`;
 }

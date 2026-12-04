@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { html, gsap } from './lib.js';
-import { Cta } from './sections.js';
-import { Page, PageHero } from './blocks.js';
+import { html, gsap, ScrollTrigger } from './lib.js';
+import { A, Cta } from './sections.js';
+import { Page } from './blocks.js';
+import { PointCloud, SCAN_PARAMS } from './pointcloud.js';
+import { Space, CloudVisual, Chip } from './space.js';
 
 /* ─────────────── FAQ (copy: "Augmodo Website Content_FAQ's") ─────────────── */
 
@@ -68,8 +70,19 @@ function Item({ q, a, open, onToggle, onContact }) {
     </li>`;
 }
 
+// Small space box under the topic list: one picture per topic, crossfading as you read.
+const VIS = {
+  basics: html`<img src=${A('badge.jpg')} alt="" style=${{ objectPosition: '62% 50%' }} />`,
+  privacy: html`<img src=${A('privacy-store.png')} alt="" />`,
+  why: html`<div className="spv"><img src=${A('store.jpg')} alt="" /><${PointCloud} src=${A('store.jpg')} box=${[427, 300]} imgRect=${[-54.2, 0, 535.4, 300]} params=${SCAN_PARAMS} /></div>`,
+  hardware: html`<div className="spv faq-device"><img src=${A('photos/smartbadge-front.png')} alt="" /></div>`,
+  about: html`<img src=${A('photos/story-city.jpg')} alt="" />`,
+};
+
 export function Faq({ onContact, section }) {
   const [open, setOpen] = useState({});
+  const [active, setActive] = useState(GROUPS[0].id);
+  const groups = useRef(null);
   const toggle = (k) => setOpen({ ...open, [k]: !open[k] });
   const jump = (id) => document.getElementById(`faq-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -80,17 +93,36 @@ export function Faq({ onContact, section }) {
     return () => clearTimeout(t);
   }, [section]);
 
+  // The topic being read is the one crossing the middle of the screen.
+  useEffect(() => {
+    const sts = [...groups.current.querySelectorAll('.faq-group')].map((el) => ScrollTrigger.create({
+      trigger: el, start: 'top 50%', end: 'bottom 50%',
+      onToggle: (self) => self.isActive && setActive(el.id.replace('faq-', '')),
+    }));
+    return () => sts.forEach((st) => st.kill());
+  }, []);
+
+  const title = (id) => GROUPS.find((g) => g.id === id).title;
   return html`
     <${Page}>
-      <${PageHero} eyebrow="FAQ" title="Your questions about Augmodo, answered" />
+      <${Space} hero eyebrow="FAQ" title="Your questions about Augmodo, answered"
+        visual=${html`<${CloudVisual} mode="aisle" size=${12} fov=${68} eyeLevel clipY=${3}><${Chip}>Store 214 / Aisle 7<//><//>`}>
+        <ul className="sp-topics">
+          ${GROUPS.map((g) => html`<li key=${g.id} data-fade><button onClick=${() => jump(g.id)}><span>${g.title}</span><span>${String(g.items.length).padStart(2, '0')}</span></button></li>`)}
+        </ul>
+      <//>
       <section className="faq">
         <nav className="faq-index" aria-label="FAQ topics">
           <p className="eyebrow">Topics</p>
           <ul>
-            ${GROUPS.map((g) => html`<li key=${g.id}><button onClick=${() => jump(g.id)}>${g.title}</button></li>`)}
+            ${GROUPS.map((g) => html`<li key=${g.id}><button className=${active === g.id ? 'on' : ''} onClick=${() => jump(g.id)}>${g.title}</button></li>`)}
           </ul>
+          <div className="faq-vis" aria-hidden="true">
+            ${GROUPS.map((g) => html`<div key=${g.id} className=${`spv${active === g.id ? '' : ' off'}`}>${VIS[g.id]}</div>`)}
+            <${Chip}>${title(active)}<//>
+          </div>
         </nav>
-        <div className="faq-groups">
+        <div className="faq-groups" ref=${groups}>
           ${GROUPS.map((g) => html`
             <div className="faq-group" id=${`faq-${g.id}`} key=${g.id}>
               <h2 className="h-display faq-title" data-lines>${g.title}</h2>
@@ -101,6 +133,6 @@ export function Faq({ onContact, section }) {
             </div>`)}
         </div>
       </section>
-      <${Cta} onContact=${onContact} title="See it on your floor." />
+      <${Cta} onContact=${onContact} title="See it on your floor." aisle />
     <//>`;
 }
