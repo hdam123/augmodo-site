@@ -2,12 +2,14 @@ import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { html, ScrollTrigger, syncUnit } from './lib.js';
 import {
   Header, Intro, Smartbadge, Spatialview, EasyToScale, RetailBrand,
-  AugmentedWorkforce, Privacy, Testimonials, Cta, Footer, VideoOverlay, HeroSwitch,
+  AugmentedWorkforce, Privacy, Testimonials, Cta, Footer, VideoOverlay, HeroSwitch, Logos,
 } from './sections.js';
 import { CareersHero, JobBoard } from './careers.js';
 import { ContactOverlay } from './contact.js';
-import { Product, Solutions, OurStory } from './pages.js';
-import { Brands, Brokers, OtherIndustries } from './solutions.js';
+import { OurStory } from './pages.js';
+import { Product } from './product.js';
+import { Brokers, OtherIndustries } from './solutions.js';
+import { Solutions, Brands } from './audiences.js';
 import { Faq } from './faq.js';
 import { Blog, Article } from './blog.js';
 import { News } from './news.js';
@@ -25,8 +27,10 @@ export function App() {
   const [videoOpen, setVideoOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   // Homepage hero version (A/B/C). Remembered per browser for convenience; defaults to A.
-  const [hero, setHeroState] = useState(() => { try { const v = localStorage.getItem('augmodo-hero'); return ['a', 'b', 'c'].includes(v) ? v : 'a'; } catch { return 'a'; } });
-  const setHero = (v) => { try { localStorage.setItem('augmodo-hero', v); } catch {} window.scrollTo(0, 0); setHeroState(v); };
+  // Version C uses the original hero layout (video rises and opens to full bleed).
+  // Version D (d/index.html sets AUG_VERSION) opens on the film full bleed, like B; C keeps the original rising video.
+  const version = window.AUG_VERSION === 'd' ? 'd' : 'c';
+  const hero = version === 'd' ? 'b' : 'a';
   // Remount on width changes so line splits and pinned timelines are rebuilt for the new layout.
   const [layoutKey, setLayoutKey] = useState(0);
 
@@ -84,23 +88,24 @@ export function App() {
       <${Footer} />`,
     home: () => html`
       <${Intro} variant=${hero} onPlay=${() => setVideoOpen(true)} onContact=${openContact} />
-      <${Smartbadge} />
-      <${AugmentedWorkforce} />
+      <${Logos} />
+      <${Smartbadge} contained=${version === 'd'} />
+      <${AugmentedWorkforce} status=${version === 'd'} />
       <${EasyToScale} />
       <div className="scale-retail">
-        <${Spatialview} />
+        <${Spatialview} contained=${version === 'd'} />
         <${RetailBrand} />
       </div>
       <${Privacy} />
       <${Testimonials} />
-      <${Cta} onContact=${openContact} />`,
+      <${Cta} onContact=${openContact} aisle />`,
   }[page];
 
   return html`
     <${React.Fragment}>
       <${Header} key=${`h${key}`} page=${page} slug=${slug} onContact=${openContact} />
       <main key=${key} className=${`page page--${page}`}>${body()}</main>
-      ${page === 'home' && html`<${HeroSwitch} variant=${hero} onChange=${setHero} />`}
+      ${page === 'home' && html`<${HeroSwitch} version=${version} />`}
       <${VideoOverlay} open=${videoOpen} onClose=${() => setVideoOpen(false)} />
       <${ContactOverlay} open=${contactOpen} onClose=${() => setContactOpen(false)} />
     <//>`;
